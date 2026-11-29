@@ -1,8 +1,8 @@
 // ChamThi Pro service worker (tự tạo bởi scripts/build-sw.mjs, không sửa tay).
-const VERSION = "b7de5fdba537";
+const VERSION = "1c124709602a";
 const PRECACHE = 'ctp-precache-' + VERSION;
 const RUNTIME = 'ctp-runtime';
-const FILES = ["./","./assets/index-C7KxULng.css","./assets/index-CJF0sPVI.js","./assets/worker-CiBZIK41.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./icons/logo.svg","./index.html","./manifest.webmanifest","./opencv/opencv.js","./templates/bundle.json"];
+const FILES = ["./","./assets/index-BB1rIqOb.js","./assets/index-C7KxULng.css","./assets/worker-CiBZIK41.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon-maskable-512.png","./icons/logo.svg","./index.html","./manifest.webmanifest","./opencv/opencv.js","./templates/bundle.json"];
 // Đường dẫn trang app (VD /chamthipro-web/). Chỉ trang này mới trả về bản đã lưu khi mở.
 const APP_PATH = new URL('./', self.location).pathname;
 
