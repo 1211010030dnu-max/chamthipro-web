@@ -1,0 +1,35 @@
+# .github/workflows/check-key-server.yml
+# Kiểm tra máy chủ key ChamThi Pro (Google Apps Script) từ bên ngoài: GET trả JSON của app,
+# POST với một key không có trả not_found và có CORS cho trang web. Không ghi dòng nào vào Google Sheet.
+name: Kiểm tra máy chủ key
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL /exec của máy chủ key
+        required: true
+        default: https://script.google.com/macros/s/AKfycbxOXWcoHyvOLCPL0idWD-fKmAMdIsYnEaZRgu54g4sOgJIpfg1ofWdaV1nrAmsNO2_e/exec
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ inputs.url }}
+      ORIGIN: https://1211010030dnu-max.github.io
+    steps:
+      - name: GET trả JSON của app
+        run: |
+          curl -sS -L -i --max-time 60 -H "Origin: $ORIGIN" "$URL" | tee get.txt
+          echo
+          tail -n 1 get.txt | grep -q '"app":"ChamThi Pro"'
+      - name: POST với key không có
+        run: |
+          curl -sS -L -i --max-time 60 -H "Origin: $ORIGIN" -H 'Content-Type: text/plain;charset=utf-8' \
+            --data '{"action":"activate","key":"CTP-AAAA-BBBB-CCCC","deviceId":"00000000000000000000000000000000","deviceName":"Kiem tra may chu"}' \
+            "$URL" | tee post.txt
+          echo
+          tail -n 1 post.txt | grep -q '"error":"not_found"'
+      - name: Trang web gọi được (CORS)
+        run: grep -qi '^access-control-allow-origin: \*' post.txt
