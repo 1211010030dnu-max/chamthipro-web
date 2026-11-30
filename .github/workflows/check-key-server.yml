@@ -32,4 +32,5 @@ jobs:
           echo
           tail -n 1 post.txt | grep -q '"error":"not_found"'
       - name: Trang web gọi được (CORS)
-        run: grep -qi '^access-control-allow-origin: \*' post.txt
+        run: |
+          grep -qi '^access-control-allow-origin: \*' post.txt
