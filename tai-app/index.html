@@ -1,0 +1,1122 @@
+<!doctype html>
+<!-- web/public/tai-app/index.html -->
+<!-- Trang "Tải ChamThi Pro": một link dùng chung. Tự nhận ra máy rồi chỉ đúng cách cài:
+     iPhone/iPad -> bản web (thêm vào Màn hình chính), Android -> file cài đặt APK, máy tính -> mã QR.
+     Trang tĩnh, không phụ thuộc app web; service worker của app không lưu thư mục này (scripts/build-sw.mjs). -->
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tải ChamThi Pro cho iPhone và Android</title>
+    <meta name="description" content="Một link dùng chung: iPhone dùng ChamThi Pro trên Safari, Android tải file cài đặt. Trang tự nhận ra máy và chỉ cách cài trong khoảng 1 phút." />
+    <link rel="canonical" href="https://1211010030dnu-max.github.io/chamthipro-web/tai-app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ChamThi Pro" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="Tải ChamThi Pro: chấm trắc nghiệm bằng camera điện thoại" />
+    <meta property="og:description" content="Một link cho cả iPhone và Android. Trang tự nhận ra máy và chỉ cách cài trong khoảng 1 phút." />
+    <meta property="og:url" content="https://1211010030dnu-max.github.io/chamthipro-web/tai-app/" />
+    <meta property="og:image" content="https://1211010030dnu-max.github.io/chamthipro-web/tai-app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tải ChamThi Pro cho iPhone và Android" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0d47a1" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="../icons/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <link rel="preload" href="fonts/be-vietnam-pro-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/be-vietnam-pro-400.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Nhận ra máy ngay khi tải trang để không bị nháy nội dung. ?may=iphone|android|pc để xem thử từng loại.
+      (function () {
+        var ua = navigator.userAgent || '';
+        var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var dev = ios ? 'ios' : /Android/i.test(ua) ? 'android' : 'pc';
+        var m = /[?&]may=([a-z-]+)/i.exec(location.search);
+        var forced = m ? { iphone: 'ios', ipad: 'ios', ios: 'ios', android: 'android', pc: 'pc', 'may-tinh': 'pc' }[m[1].toLowerCase()] : '';
+        var root = document.documentElement;
+        root.className += ' js';
+        root.setAttribute('data-dev', forced || dev);
+        root.setAttribute('data-real', dev);
+        // Lỡ thêm trang này (thay vì trang app) vào Màn hình chính: mở thẳng app.
+        var standalone = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        if (standalone) location.replace('../');
+      })();
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Be Vietnam Pro';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('fonts/be-vietnam-pro-400.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Be Vietnam Pro';
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url('fonts/be-vietnam-pro-600.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Be Vietnam Pro';
+        font-style: normal;
+        font-weight: 800;
+        font-display: swap;
+        src: url('fonts/be-vietnam-pro-800.woff2') format('woff2');
+      }
+
+      :root {
+        --field: #0d47a1;
+        --field-ink: #ffffff;
+        --paper: #ffffff;
+        --ink: #0b2545;
+        --ink-2: #4a5b74;
+        --rule: #d9e2ee;
+        --bubble: #90a4c4;
+        --blue: #1565c0;
+        --blue-press: #0d3c8a;
+        --mark: #ffd45c;
+        --green: #2e7d32;
+        --note: #fff4cc;
+        --note-edge: #f0cf72;
+        color-scheme: light;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        background: var(--field);
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--field);
+        color: var(--ink);
+        font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.55;
+        -webkit-tap-highlight-color: transparent;
+        padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-right, 0px) + 12px)
+          calc(env(safe-area-inset-bottom, 0px) + 28px) calc(env(safe-area-inset-left, 0px) + 12px);
+      }
+
+      a {
+        color: var(--blue);
+      }
+
+      .wrap {
+        max-width: 620px;
+        margin: 0 auto;
+      }
+
+      /* Thanh tên app trên nền xanh */
+      .brand {
+        display: grid;
+        grid-template-columns: 44px 1fr;
+        align-items: center;
+        column-gap: 12px;
+        padding: 0 8px 16px;
+        color: var(--field-ink);
+        text-decoration: none;
+      }
+      .brand svg {
+        width: 44px;
+        height: 44px;
+        display: block;
+        border-radius: 11px;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+      }
+      .brand-name {
+        display: block;
+        font-weight: 800;
+        font-size: 19px;
+        line-height: 1.2;
+      }
+      .brand-tag {
+        display: block;
+        font-size: 14px;
+        line-height: 1.35;
+        opacity: 0.82;
+      }
+
+      /* Tờ phiếu trắng với 4 ô định vị ở góc, như phiếu trả lời trắc nghiệm */
+      .sheet {
+        position: relative;
+        background: var(--paper);
+        border-radius: 6px;
+        padding: 40px 22px 30px;
+        box-shadow: 0 18px 40px rgba(2, 18, 52, 0.38);
+      }
+      .anchor {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        background: var(--ink);
+      }
+      .anchor.tl {
+        top: 12px;
+        left: 12px;
+      }
+      .anchor.tr {
+        top: 12px;
+        right: 12px;
+      }
+      .anchor.bl {
+        bottom: 12px;
+        left: 12px;
+      }
+      .anchor.br {
+        bottom: 12px;
+        right: 12px;
+      }
+
+      h1 {
+        margin: 0 0 12px;
+        font-weight: 800;
+        font-size: clamp(30px, 8.4vw, 44px);
+        line-height: 1.12;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+      .lede {
+        margin: 0 0 10px;
+        color: var(--ink-2);
+        max-width: 34em;
+      }
+      .nw {
+        white-space: nowrap;
+      }
+      .free {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        column-gap: 8px;
+        align-items: start;
+        margin: 0;
+        font-weight: 600;
+        font-size: 15.5px;
+        color: var(--green);
+      }
+      .free svg {
+        margin-top: 2px;
+      }
+
+      /* Tiêu đề phần, kẻ một đường như các phần trên phiếu */
+      .part {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        column-gap: 12px;
+        margin: 30px 0 14px;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--blue);
+      }
+      .part::after {
+        content: '';
+        height: 2px;
+        background: var(--rule);
+      }
+
+      /* Câu hỏi chọn máy: 3 ô tròn A B C, ô của máy đang dùng được tô kín */
+      .bubbles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 6px;
+      }
+      .opt {
+        appearance: none;
+        -webkit-appearance: none;
+        border: 0;
+        background: transparent;
+        margin: 0;
+        padding: 10px 2px 8px;
+        border-radius: 14px;
+        font: inherit;
+        color: var(--ink);
+        cursor: pointer;
+        display: grid;
+        justify-items: center;
+        row-gap: 8px;
+        text-align: center;
+      }
+      @media (hover: hover) {
+        .opt:hover {
+          background: #f2f6fc;
+        }
+      }
+      .opt:focus {
+        outline: none;
+      }
+      .opt:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .bubble {
+        position: relative;
+        width: 56px;
+        height: 56px;
+        display: block;
+      }
+      .bubble svg {
+        width: 56px;
+        height: 56px;
+        display: block;
+        overflow: visible;
+      }
+      .bubble .ring {
+        fill: #fff;
+        stroke: var(--bubble);
+        stroke-width: 2.5;
+        transition: stroke 0.2s;
+      }
+      .bubble .letter {
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 21px;
+        fill: #6b7f99;
+      }
+      .bubble .pencil {
+        fill: none;
+        stroke: var(--blue);
+        stroke-width: 9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        transition: stroke-dashoffset 0.55s cubic-bezier(0.45, 0.05, 0.4, 1);
+      }
+      .opt[aria-checked='true'] .pencil {
+        stroke-dashoffset: 0;
+      }
+      .opt[aria-checked='true'] .ring {
+        stroke: var(--blue);
+      }
+      .opt-label {
+        font-size: 15.5px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      .opt[aria-checked='true'] .opt-label {
+        color: var(--blue);
+        font-weight: 800;
+      }
+      .detected {
+        margin: 10px 0 0;
+        min-height: 1.5em;
+        font-size: 15px;
+        color: var(--ink-2);
+      }
+      .detected b {
+        color: var(--ink);
+      }
+
+      /* Ghi chú khi đang mở trong Zalo, Facebook... */
+      .note {
+        margin: 22px 0 0;
+        padding: 14px 16px 16px;
+        background: var(--note);
+        border: 1px solid var(--note-edge);
+        border-radius: 10px;
+      }
+      .note-title {
+        margin: 0 0 4px;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      .note p {
+        margin: 0 0 10px;
+        font-size: 15.5px;
+      }
+      .note .btn {
+        min-height: 50px;
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+      .note .help {
+        margin: 10px 0 0;
+        font-size: 14.5px;
+        color: var(--ink-2);
+      }
+
+      /* Phần cài đặt theo từng máy */
+      .js .panel {
+        display: none;
+      }
+      [data-dev='ios'] .panel-ios,
+      [data-dev='android'] .panel-android,
+      [data-dev='pc'] .panel-pc {
+        display: block;
+      }
+      .panel > p {
+        margin: 0 0 6px;
+        color: var(--ink-2);
+      }
+
+      ol.steps {
+        list-style: none;
+        margin: 8px 0 0;
+        padding: 0;
+        counter-reset: step;
+      }
+      ol.steps > li {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 34px 1fr;
+        column-gap: 6px;
+        padding: 14px 0;
+        border-bottom: 1px dashed var(--rule);
+      }
+      ol.steps > li:last-child {
+        border-bottom: 0;
+      }
+      ol.steps > li::before {
+        content: counter(step);
+        font-weight: 800;
+        font-size: 22px;
+        line-height: 1.2;
+        color: var(--blue);
+      }
+      .step-title {
+        display: block;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+      .step-detail {
+        display: block;
+        margin-top: 4px;
+        font-size: 15.5px;
+        color: var(--ink-2);
+      }
+      mark {
+        color: var(--ink);
+        background: linear-gradient(transparent 10%, var(--mark) 10%, var(--mark) 90%, transparent 90%);
+        padding: 0 0.18em;
+        border-radius: 3px;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+      }
+      .ico-inline {
+        display: inline-block;
+        width: 1.15em;
+        height: 1.15em;
+        vertical-align: -0.2em;
+      }
+
+      /* Nút */
+      .btn {
+        appearance: none;
+        -webkit-appearance: none;
+        display: grid;
+        grid-auto-flow: column;
+        justify-content: center;
+        align-items: center;
+        column-gap: 10px;
+        width: 100%;
+        min-height: 56px;
+        margin: 12px 0 0;
+        padding: 12px 18px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--blue);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        font-size: 17.5px;
+        line-height: 1.25;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--blue-press);
+        transition: transform 0.08s, box-shadow 0.08s;
+      }
+      .btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 var(--blue-press);
+      }
+      .btn:focus {
+        outline: none;
+      }
+      .btn:focus-visible {
+        outline: 3px solid var(--mark);
+        outline-offset: 3px;
+      }
+      .btn svg {
+        width: 24px;
+        height: 24px;
+        display: block;
+      }
+      .btn-line {
+        background: #fff;
+        color: var(--ink);
+        border: 2px solid #c9d6ea;
+        box-shadow: 0 2px 0 #c9d6ea;
+        min-height: 50px;
+        font-size: 16.5px;
+      }
+      .btn-line:active {
+        box-shadow: 0 0 0 #c9d6ea;
+      }
+      .btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 10px;
+      }
+      .btn-row .btn {
+        margin-top: 10px;
+      }
+      .btn-row.one {
+        grid-template-columns: 1fr;
+      }
+      .file-meta {
+        display: block;
+        margin-top: 8px;
+        font-size: 14.5px;
+        color: var(--ink-2);
+      }
+      .after {
+        margin: 14px 0 0;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #f2f6fc;
+        font-size: 15px;
+        color: var(--ink-2);
+      }
+      .after p {
+        margin: 0;
+      }
+      .after p + p {
+        margin-top: 6px;
+      }
+
+      /* Máy tính: mã QR để mở trên điện thoại */
+      .scan {
+        display: grid;
+        grid-template-columns: 1fr;
+        row-gap: 16px;
+        margin-top: 12px;
+      }
+      .scan-qr {
+        width: 220px;
+        height: 220px;
+        padding: 8px;
+        border: 2px solid var(--rule);
+        border-radius: 12px;
+        background: #fff;
+      }
+      .scan-qr img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .scan p {
+        margin: 0 0 8px;
+      }
+      .link-text {
+        display: block;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #f2f6fc;
+        font-size: 14.5px;
+        line-height: 1.4;
+        word-break: break-all;
+        color: var(--ink);
+        user-select: all;
+        -webkit-user-select: all;
+      }
+
+      /* Gửi cho đồng nghiệp: trên nền xanh, dưới tờ phiếu */
+      .share {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        column-gap: 16px;
+        align-items: center;
+        margin: 26px 8px 0;
+        color: var(--field-ink);
+      }
+      /* Máy tính: phần II đã có mã QR và nút chép link nên không lặp lại ở đây */
+      [data-dev='pc'] .share {
+        display: none;
+      }
+      .share-qr {
+        width: 112px;
+        height: 112px;
+        padding: 6px;
+        border-radius: 10px;
+        background: #fff;
+      }
+      .share-qr img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .share h2 {
+        margin: 0 0 2px;
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+      .share p {
+        margin: 0;
+        font-size: 15px;
+        opacity: 0.85;
+      }
+      .share .btn-row .btn {
+        min-height: 46px;
+        font-size: 15.5px;
+        background: transparent;
+        color: #fff;
+        border: 2px solid rgba(255, 255, 255, 0.55);
+        box-shadow: none;
+      }
+
+      footer {
+        margin: 26px 8px 0;
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      footer a {
+        color: #fff;
+        font-weight: 600;
+      }
+      footer p {
+        margin: 0;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+        transform: translate(-50%, 20px);
+        max-width: calc(100% - 32px);
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 15.5px;
+        font-weight: 600;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      @media (max-width: 379px) {
+        .note .btn-row {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (min-width: 640px) {
+        body {
+          padding-top: calc(env(safe-area-inset-top, 0px) + 40px);
+        }
+        .sheet {
+          padding: 56px 48px 44px;
+        }
+        .anchor {
+          width: 18px;
+          height: 18px;
+        }
+        .anchor.tl,
+        .anchor.tr {
+          top: 16px;
+        }
+        .anchor.bl,
+        .anchor.br {
+          bottom: 16px;
+        }
+        .anchor.tl,
+        .anchor.bl {
+          left: 16px;
+        }
+        .anchor.tr,
+        .anchor.br {
+          right: 16px;
+        }
+        .bubbles {
+          column-gap: 14px;
+        }
+        .scan {
+          grid-template-columns: 220px 1fr;
+          column-gap: 24px;
+          align-items: center;
+        }
+        .btn-panel {
+          width: auto;
+          min-width: 300px;
+          display: inline-grid;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bubble .pencil,
+        .bubble .ring,
+        .btn,
+        .toast {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="brand" href="../">
+        <svg viewBox="0 0 512 512" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#1e88e5" />
+              <stop offset="1" stop-color="#0d47a1" />
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#lg)" />
+          <rect x="132" y="96" width="248" height="320" rx="28" fill="#fff" />
+          <rect x="150" y="114" width="26" height="26" fill="#0d47a1" />
+          <rect x="336" y="114" width="26" height="26" fill="#0d47a1" />
+          <rect x="150" y="372" width="26" height="26" fill="#0d47a1" />
+          <rect x="336" y="372" width="26" height="26" fill="#0d47a1" />
+          <g fill="none" stroke="#90a4c4" stroke-width="10">
+            <circle cx="206" cy="178" r="17" />
+            <circle cx="306" cy="178" r="17" />
+            <circle cx="206" cy="236" r="17" />
+            <circle cx="256" cy="236" r="17" />
+            <circle cx="256" cy="294" r="17" />
+            <circle cx="306" cy="294" r="17" />
+          </g>
+          <circle cx="256" cy="178" r="20" fill="#1565c0" />
+          <circle cx="306" cy="236" r="20" fill="#1565c0" />
+          <circle cx="206" cy="294" r="20" fill="#1565c0" />
+          <circle cx="352" cy="360" r="74" fill="#2e7d32" stroke="#fff" stroke-width="14" />
+          <path d="M318 360l24 24 46-48" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>
+          <span class="brand-name">ChamThi Pro</span>
+          <span class="brand-tag">Chấm trắc nghiệm bằng camera điện thoại</span>
+        </span>
+      </a>
+
+      <main class="sheet">
+        <span class="anchor tl" aria-hidden="true"></span>
+        <span class="anchor tr" aria-hidden="true"></span>
+        <span class="anchor bl" aria-hidden="true"></span>
+        <span class="anchor br" aria-hidden="true"></span>
+
+        <h1>Tải ChamThi Pro <span class="nw">về điện thoại</span></h1>
+        <p class="lede">Một link dùng chung cho iPhone và Android. Trang tự nhận ra máy của thầy cô và chỉ đúng cách cài, chỉ mất khoảng 1 phút.</p>
+        <p class="free">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <circle cx="12" cy="12" r="11" fill="currentColor" />
+            <path d="M7 12.3l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>100 bài đầu tiên chấm miễn phí, không cần đăng ký.</span>
+        </p>
+
+        <section aria-labelledby="q-may">
+          <h2 class="part" id="q-may">Phần I. Thầy cô dùng máy nào?</h2>
+          <div class="bubbles" role="radiogroup" aria-labelledby="q-may">
+            <button class="opt" type="button" role="radio" aria-checked="false" data-dev="ios">
+              <span class="bubble" aria-hidden="true">
+                <svg viewBox="0 0 56 56">
+                  <defs><clipPath id="c-ios"><circle cx="28" cy="28" r="26.75" /></clipPath></defs>
+                  <circle class="ring" cx="28" cy="28" r="26.75" />
+                  <text class="letter" x="28" y="35.5" text-anchor="middle">A</text>
+                  <path class="pencil" clip-path="url(#c-ios)" pathLength="1" d="M0 6L56 0L0 13L56 7L0 20L56 14L0 27L56 21L0 34L56 28L0 41L56 35L0 48L56 42L0 55L56 49L0 62L56 56" />
+                </svg>
+              </span>
+              <span class="opt-label">iPhone, iPad</span>
+            </button>
+            <button class="opt" type="button" role="radio" aria-checked="false" data-dev="android">
+              <span class="bubble" aria-hidden="true">
+                <svg viewBox="0 0 56 56">
+                  <defs><clipPath id="c-and"><circle cx="28" cy="28" r="26.75" /></clipPath></defs>
+                  <circle class="ring" cx="28" cy="28" r="26.75" />
+                  <text class="letter" x="28" y="35.5" text-anchor="middle">B</text>
+                  <path class="pencil" clip-path="url(#c-and)" pathLength="1" d="M0 6L56 0L0 13L56 7L0 20L56 14L0 27L56 21L0 34L56 28L0 41L56 35L0 48L56 42L0 55L56 49L0 62L56 56" />
+                </svg>
+              </span>
+              <span class="opt-label">Android</span>
+            </button>
+            <button class="opt" type="button" role="radio" aria-checked="false" data-dev="pc">
+              <span class="bubble" aria-hidden="true">
+                <svg viewBox="0 0 56 56">
+                  <defs><clipPath id="c-pc"><circle cx="28" cy="28" r="26.75" /></clipPath></defs>
+                  <circle class="ring" cx="28" cy="28" r="26.75" />
+                  <text class="letter" x="28" y="35.5" text-anchor="middle">C</text>
+                  <path class="pencil" clip-path="url(#c-pc)" pathLength="1" d="M0 6L56 0L0 13L56 7L0 20L56 14L0 27L56 21L0 34L56 28L0 41L56 35L0 48L56 42L0 55L56 49L0 62L56 56" />
+                </svg>
+              </span>
+              <span class="opt-label">Máy tính</span>
+            </button>
+          </div>
+          <p class="detected" id="detected" aria-live="polite"></p>
+        </section>
+
+        <div class="note" id="note" role="note" hidden>
+          <p class="note-title" id="note-title"></p>
+          <p id="note-text"></p>
+          <div class="btn-row" id="note-actions">
+            <a class="btn" id="note-open" href="#"></a>
+            <button class="btn btn-line" type="button" data-copy>Sao chép link</button>
+          </div>
+          <p class="help" id="note-help"></p>
+        </div>
+
+        <section class="panel panel-ios" aria-labelledby="h-ios">
+          <h2 class="part" id="h-ios">Phần II. Cài trên iPhone, iPad</h2>
+          <p>Không cần App Store. Thêm ChamThi Pro vào Màn hình chính là dùng như một app.</p>
+          <ol class="steps">
+            <li>
+              <div>
+                <span class="step-title">Mở trang app bằng Safari</span>
+                <a class="btn btn-panel" href="../">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2" />
+                    <path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z" fill="currentColor" />
+                  </svg>
+                  <span>Mở ChamThi Pro</span>
+                </a>
+              </div>
+            </li>
+            <li>
+              <div>
+                <span class="step-title">
+                  Ở trang app, bấm nút Chia sẻ
+                  <svg class="ico-inline" viewBox="0 0 24 24" role="img" aria-label="(hình ô vuông có mũi tên lên)">
+                    <path d="M12 3v12M7.5 7.5L12 3l4.5 4.5" fill="none" stroke="#1565c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="#1565c0" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <span class="step-detail">Nút nằm ở thanh dưới cùng của Safari. Không thấy nút này thì bấm nút ••• cạnh ô địa chỉ trước, rồi chọn Chia sẻ.</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <span class="step-title">Chọn <mark>Thêm vào MH chính</mark>, rồi bấm <mark>Thêm</mark></span>
+                <span class="step-detail">Chưa thấy thì kéo danh sách lên để xem thêm.</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <span class="step-title">Mở ChamThi Pro bằng biểu tượng mới trên màn hình</span>
+                <span class="step-detail">Lần đầu quét bài, bấm <b>Cho phép</b> để app dùng camera.</span>
+              </div>
+            </li>
+          </ol>
+          <div class="after">
+            <p>App trên iPhone tự cập nhật bản mới mỗi khi mở lúc có mạng.</p>
+          </div>
+        </section>
+
+        <section class="panel panel-android" aria-labelledby="h-android">
+          <h2 class="part" id="h-android">Phần II. Cài trên điện thoại Android</h2>
+          <p>Tải file cài đặt về máy rồi mở ra để cài, giống cài app bình thường.</p>
+          <ol class="steps">
+            <li>
+              <div>
+                <span class="step-title">Tải file cài đặt</span>
+                <a class="btn btn-panel" id="apk-link" href="https://github.com/1211010030dnu-max/chamthipro-web/releases/latest/download/ChamThiPro.apk" download="ChamThiPro.apk">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3.5v11M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                  </svg>
+                  <span>Tải file cài đặt</span>
+                </a>
+                <span class="file-meta" id="apk-meta">File ChamThiPro.apk, khoảng 53&nbsp;MB. Nên bật Wi-Fi trước khi tải.</span>
+                <span class="step-detail">Nếu máy hỏi có giữ file không, chọn <b>Vẫn tải xuống</b>.</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <span class="step-title">Mở file vừa tải</span>
+                <span class="step-detail">Bấm vào thông báo tải xong. Hoặc mở ứng dụng Tệp (File của bạn), vào mục Tải xuống, chọn ChamThiPro.apk.</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <span class="step-title">Cho phép cài từ nguồn này</span>
+                <span class="step-detail">Lần đầu máy sẽ hỏi: bấm <b>Cài đặt</b>, bật <mark>Cho phép từ nguồn này</mark>, rồi bấm quay lại.</span>
+              </div>
+            </li>
+            <li>
+              <div>
+                <span class="step-title">Bấm <mark>Cài đặt</mark>, xong bấm <mark>Mở</mark></span>
+                <span class="step-detail">Nếu Play Protect hiện cảnh báo, mở phần chi tiết rồi chọn <b>Vẫn cài đặt</b>.</span>
+              </div>
+            </li>
+          </ol>
+          <div class="after">
+            <p>Có bản mới thì mở lại link này, tải về và cài đè lên. Bài đã chấm vẫn giữ nguyên.</p>
+            <p>Máy không cho cài file? <a href="../">Dùng bản web ngay trên Chrome</a>.</p>
+          </div>
+        </section>
+
+        <section class="panel panel-pc" aria-labelledby="h-pc">
+          <h2 class="part" id="h-pc">Phần II. Mở trang này trên điện thoại</h2>
+          <p>ChamThi Pro chấm bài bằng camera điện thoại, nên cần cài trên điện thoại.</p>
+          <div class="scan">
+            <div class="scan-qr"><img src="qr.svg" width="204" height="204" alt="Mã QR mở trang tải ChamThi Pro" /></div>
+            <div>
+              <p>Mở ứng dụng <b>Camera</b> trên điện thoại, hướng vào mã này rồi bấm vào đường link hiện ra.</p>
+              <p>Hoặc gửi link qua Zalo cho chính mình rồi mở trên điện thoại:</p>
+              <span class="link-text" data-page-url>https://1211010030dnu-max.github.io/chamthipro-web/tai-app/</span>
+              <button class="btn btn-line" type="button" data-copy>Sao chép link</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <section class="share" aria-labelledby="h-share">
+        <div class="share-qr"><img src="qr.svg" width="100" height="100" alt="Mã QR mở trang tải ChamThi Pro" /></div>
+        <div>
+          <h2 id="h-share">Gửi link này cho đồng nghiệp</h2>
+          <p>Một link dùng chung, ai dùng iPhone hay Android đều mở được.</p>
+          <div class="btn-row" id="share-actions">
+            <button class="btn" type="button" data-copy>Sao chép link</button>
+            <button class="btn" type="button" id="share-btn" hidden>Chia sẻ</button>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p>Cần giúp cài đặt? Gọi hoặc nhắn tin <a class="nw" href="tel:0868580030">0868 580 030</a>.</p>
+        <p>ChamThi Pro, tác giả Phạm Gia Khánh.</p>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        // Link cố định của trang này (để chép, chia sẻ, mã QR).
+        var PAGE_URL = 'https://1211010030dnu-max.github.io/chamthipro-web/tai-app/';
+        // File cài Android. Mặc định: bản mới nhất trong mục Releases của repo chamthipro-web (tên file luôn là ChamThiPro.apk),
+        // nên đăng bản mới không cần sửa trang. Muốn dùng link khác (VD Google Drive) thì chỉ cần đổi dòng APK_URL.
+        var APK_URL = 'https://github.com/1211010030dnu-max/chamthipro-web/releases/latest/download/ChamThiPro.apk';
+        var RELEASES_API = 'https://api.github.com/repos/1211010030dnu-max/chamthipro-web/releases/latest';
+        var APK_NAME = 'ChamThiPro.apk';
+        var FROM_RELEASES = APK_URL.indexOf('/chamthipro-web/releases/') > 0;
+        var NAMES = { ios: 'iPhone, iPad', android: 'Android', pc: 'máy tính' };
+
+        var root = document.documentElement;
+        var ua = navigator.userAgent || '';
+        var real = root.getAttribute('data-real');
+        var opts = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+        var detected = document.getElementById('detected');
+
+        function $(id) {
+          return document.getElementById(id);
+        }
+
+        /* ---------- Chọn máy: tô kín ô tròn ---------- */
+        function choose(dev, byUser) {
+          root.setAttribute('data-dev', dev);
+          opts.forEach(function (o) {
+            var on = o.getAttribute('data-dev') === dev;
+            o.setAttribute('aria-checked', on ? 'true' : 'false');
+            o.tabIndex = on ? 0 : -1;
+          });
+          if (dev === 'pc') {
+            detected.innerHTML = byUser ? 'Đang xem cách mở trên điện thoại.' : 'Đã tự nhận ra: <b>máy tính</b>. Chọn lại nếu chưa đúng.';
+          } else if (!byUser && dev === real) {
+            detected.innerHTML = 'Đã tự nhận ra: <b>' + NAMES[dev] + '</b>. Chọn lại nếu chưa đúng.';
+          } else {
+            detected.innerHTML = 'Đang xem cách cài cho <b>' + NAMES[dev] + '</b>.';
+          }
+          updateNote(dev);
+        }
+
+        opts.forEach(function (o, i) {
+          o.addEventListener('click', function () {
+            choose(o.getAttribute('data-dev'), true);
+          });
+          o.addEventListener('keydown', function (e) {
+            var k = e.key;
+            var step = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0;
+            if (!step) return;
+            e.preventDefault();
+            var next = opts[(i + step + opts.length) % opts.length];
+            choose(next.getAttribute('data-dev'), true);
+            next.focus();
+          });
+        });
+
+        /* ---------- Đang mở trong Zalo, Facebook... ---------- */
+        function inAppName() {
+          if (/Zalo/i.test(ua)) return 'Zalo';
+          if (/Messenger|FB_IAB\/Orca/i.test(ua)) return 'Messenger';
+          if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua)) return 'Facebook';
+          if (/Instagram/i.test(ua)) return 'Instagram';
+          if (/musical_ly|Bytedance|TikTok/i.test(ua)) return 'TikTok';
+          if (/\bLine\//i.test(ua)) return 'LINE';
+          if (real === 'ios' && /GSA\//.test(ua)) return 'ứng dụng Google';
+          if (real === 'ios' && !/Safari\//.test(ua)) return 'một ứng dụng khác';
+          if (real === 'android' && /; wv\)/.test(ua)) return 'một ứng dụng khác';
+          return '';
+        }
+        var app = inAppName();
+        var otherIosBrowser = real === 'ios' && !app && /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|coc_coc|YaBrowser|DuckDuckGo/i.test(ua);
+
+        function hereUrl() {
+          return location.href.split('#')[0];
+        }
+
+        function updateNote(dev) {
+          var note = $('note');
+          var open = $('note-open');
+          var show = false;
+          if (dev === 'ios' && real === 'ios' && app) {
+            show = true;
+            $('note-title').textContent = 'Thầy cô đang xem trong ' + app;
+            $('note-text').textContent = 'Trên iPhone, chỉ Safari mới thêm được app vào Màn hình chính. Hãy mở trang này bằng Safari.';
+            open.textContent = 'Mở bằng Safari';
+            open.href = 'x-safari-' + hereUrl();
+            open.hidden = false;
+            $('note-help').textContent = 'Nút không chạy? Bấm ••• ở góc màn hình, chọn Mở bằng trình duyệt (hoặc Mở trong Safari). Hoặc sao chép link rồi dán vào Safari.';
+          } else if (dev === 'ios' && otherIosBrowser) {
+            show = true;
+            $('note-title').textContent = 'Nên mở bằng Safari';
+            $('note-text').textContent = 'Thêm vào Màn hình chính bằng Safari là chắc chắn nhất. Sao chép link rồi dán vào Safari.';
+            open.hidden = true;
+            $('note-help').textContent = '';
+          } else if (dev === 'android' && real === 'android' && app) {
+            show = true;
+            $('note-title').textContent = 'Thầy cô đang xem trong ' + app;
+            $('note-text').textContent = 'Nếu bấm tải mà không thấy gì, hãy mở trang này bằng Chrome.';
+            open.textContent = 'Mở bằng Chrome';
+            var u = hereUrl().replace(/^https?:\/\//, '');
+            open.href = 'intent://' + u + '#Intent;scheme=https;package=com.android.chrome;end';
+            open.hidden = false;
+            $('note-help').textContent = 'Nút không chạy? Bấm ⋮ hoặc ••• ở góc màn hình, chọn Mở bằng trình duyệt. Hoặc sao chép link rồi dán vào Chrome.';
+          }
+          $('note-actions').className = open.hidden ? 'btn-row one' : 'btn-row';
+          note.hidden = !show;
+        }
+
+        /* ---------- Sao chép, chia sẻ ---------- */
+        var toastTimer = 0;
+        function toast(text) {
+          var t = $('toast');
+          t.textContent = text;
+          t.className = 'toast show';
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            t.className = 'toast';
+          }, 2600);
+        }
+
+        function legacyCopy(text) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          ta.style.fontSize = '16px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          var ok = false;
+          try {
+            ok = document.execCommand('copy');
+          } catch (e) {
+            ok = false;
+          }
+          document.body.removeChild(ta);
+          return ok;
+        }
+
+        function copyLink() {
+          var done = function (ok) {
+            if (ok) toast('Đã chép link. Dán vào Zalo, Safari hoặc Chrome để mở.');
+            else window.prompt('Giữ ngón tay để chép link này:', PAGE_URL);
+          };
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(PAGE_URL).then(
+              function () {
+                done(true);
+              },
+              function () {
+                done(legacyCopy(PAGE_URL));
+              },
+            );
+          } else {
+            done(legacyCopy(PAGE_URL));
+          }
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+          b.addEventListener('click', copyLink);
+        });
+
+        var shareBtn = $('share-btn');
+        if (navigator.share) {
+          shareBtn.hidden = false;
+          shareBtn.addEventListener('click', function () {
+            navigator
+              .share({ title: 'Tải ChamThi Pro', text: 'Link tải app ChamThi Pro, dùng được cho cả iPhone và Android:', url: PAGE_URL })
+              .catch(function () {});
+          });
+        } else {
+          $('share-actions').className = 'btn-row one';
+        }
+
+        /* ---------- Thông tin bản Android mới nhất (không bắt buộc) ---------- */
+        $('apk-link').href = APK_URL;
+        function showRelease(rel) {
+          if (rel === 'missing') {
+            // Chưa có file trên Releases: báo rõ thay vì để thầy cô bấm vào trang lỗi.
+            $('apk-meta').innerHTML = 'File cài đặt đang được cập nhật, thầy cô quay lại sau ít phút. Cần gấp: gọi hoặc nhắn tin <a href="tel:0868580030">0868 580 030</a>.';
+            return;
+          }
+          if (!rel || !rel.assets) return;
+          var asset = null;
+          for (var i = 0; i < rel.assets.length; i++) if (rel.assets[i].name === APK_NAME) asset = rel.assets[i];
+          if (!asset) return;
+          var ver = String(rel.tag_name || '').replace(/^android-v?/i, '').replace(/^v/i, '');
+          var mb = Math.round(asset.size / 1e6);
+          var d = new Date(rel.published_at || asset.updated_at);
+          var date = isNaN(d) ? '' : ', cập nhật ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+          $('apk-meta').textContent = 'Bản ' + ver + ', khoảng ' + mb + '\u00a0MB' + date + '. Nên bật Wi-Fi trước khi tải.';
+        }
+        if (FROM_RELEASES && window.fetch && window.Promise) {
+          var timeout = new Promise(function (resolve) {
+            setTimeout(resolve, 6000);
+          });
+          Promise.race([
+            fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
+              return r.ok ? r.json() : r.status === 404 ? 'missing' : null;
+            }),
+            timeout,
+          ])
+            .then(showRelease)
+            .catch(function () {});
+        }
+
+        /* ---------- Mở trang: tô ô của máy đang dùng ---------- */
+        var start = root.getAttribute('data-dev');
+        var forced = start !== real;
+        // Hiện nội dung đúng máy ngay, nét bút tô ô chạy sau một nhịp cho thầy cô kịp thấy.
+        updateNote(start);
+        detected.innerHTML = '&nbsp;';
+        setTimeout(function () {
+          choose(start, forced);
+        }, 280);
+      })();
+    </script>
+  </body>
+</html>
